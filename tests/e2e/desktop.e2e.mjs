@@ -221,6 +221,30 @@ for (const engine of engines) {
       await page.getByRole("menuitem", { name: "Renombrar" }).waitFor({ state: "detached" });
     });
 
+    test("el color de una carpeta sigue en la lista y se puede quitar", async () => {
+      const win = folderWindow(page);
+      const folder = icon(win, `port:${ids.folder}`);
+      const paint = async (name) => {
+        await folder.click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Color de carpeta" }).click();
+        await page.getByRole("menuitemradio", { name, exact: true }).click();
+      };
+      const fill = () =>
+        folder
+          .locator("svg")
+          .first()
+          .evaluate((el) => getComputedStyle(el).fill);
+      const original = await fill();
+      await paint("Azul");
+      const blue = await fill();
+      assert.notEqual(blue, original);
+      await win.getByRole("button", { name: "Lista", exact: true }).click();
+      assert.equal(await fill(), blue);
+      await paint("Predeterminado");
+      assert.equal(await fill(), original);
+      await win.getByRole("button", { name: "Mosaico", exact: true }).click();
+    });
+
     test("un ícono arrastrado a un hueco se queda allí, se guarda y ordenar lo olvida", async () => {
       const cuentas = icon(page, `doc:${ids.cuentas}`);
       await cuentas.waitFor();

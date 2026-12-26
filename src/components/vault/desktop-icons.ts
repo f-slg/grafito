@@ -86,6 +86,7 @@ export type DesktopIcon = {
   kind: IconKind;
   /** A drawn icon of its own (the start desktop's places); otherwise the kind's. */
   icon?: LucideIcon;
+  folderTint?: string;
   /** A second line under the name, such as who shared it. */
   note?: string;
   /** Folders take drops: documents and folders moved, or files from the computer. */

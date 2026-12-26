@@ -32,6 +32,7 @@ import { usePermissions } from "@/app/permissions";
 import { fetchSharedTree } from "@/app/shared-open";
 import { moveInShared, report, uploadFolderToShared } from "@/app/shared-actions";
 import { copyKeys, pasteInto } from "@/app/vault/clipboard";
+import { useFolderColors } from "@/app/folder-colors";
 import { useVault } from "@/app/vault/store";
 import { PERMISSION } from "@/domain/permissions";
 import {
@@ -167,7 +168,11 @@ export function PersonalDesktop({
     (id) => useDesktopWindows.getState().open({ kind: "folder", folderId: id }, { fresh: true }),
   );
   const entries = usePersonalEntries(folderId);
-  const icons: DesktopIcon[] = entries.map(iconOf);
+  const { colors } = useFolderColors();
+  const icons: DesktopIcon[] = entries.map((entry) => ({
+    ...iconOf(entry),
+    folderTint: entry.kind === "folder" ? colors.get(entry.id)?.tint : undefined,
+  }));
   // The details pane, inside this folder's own frame: what was clicked, or the folder itself.
   const details = useDesktopView((state) => state.details);
   const only = picked.length === 1 ? picked[0]! : null;
@@ -1146,7 +1151,7 @@ export function IconGrid({
                 className={`size-16 shrink-0 drop-shadow-sm ${
                   // Folders filled, as a file explorer draws them; places keep their own drawing.
                   icon.kind === "folder" && !icon.icon
-                    ? "fill-amber-400/90 text-amber-500"
+                    ? (icon.folderTint ?? "fill-amber-400/90 text-amber-500")
                     : (TINT[icon.kind] ?? "text-muted")
                 }`}
               />

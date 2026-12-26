@@ -7,7 +7,9 @@ import { usePermissions } from "@/app/permissions";
 import { usePluginEnabled } from "@/app/plugins";
 import { copyKeys, pasteInto, useVaultClipboard } from "@/app/vault/clipboard";
 import { useHasWorkspace } from "@/app/inbox";
+import { useFolderColors } from "@/app/folder-colors";
 import { useVault } from "@/app/vault/store";
+import { FOLDER_COLORS } from "@/domain/vault/folder-colors";
 import { PERMISSION, deletePermission, exportPermission } from "@/domain/permissions";
 import type { Document } from "@/domain/vault/types";
 import { useOfficeEnabled } from "@/app/office";
@@ -59,6 +61,7 @@ export function RowContextMenu({
   /** On the desktop: open the portfolio in a window of its own. */
   onOpenWindow?: (portfolioId: string) => void;
 }) {
+  const { colors, paint } = useFolderColors();
   const documents = useVault((state) => state.documents);
   const can = usePermissions();
   const gitOn = usePluginEnabled("git");
@@ -312,6 +315,21 @@ export function RowContextMenu({
       danger: true,
       onClick: act(() => vault().setDialog({ type: "delete-many", keys })),
     });
+  }
+  if (menu.kind === "portfolio") {
+    const keys = menu.many?.length ? menu.many : [`port:${menu.id}`];
+    if (keys.every((key) => key.startsWith("port:"))) {
+      const ids = keys.map((key) => key.slice(5));
+      items.splice(1, 0, {
+        label: t("Color de carpeta"),
+        items: FOLDER_COLORS.map((color) => ({
+          label: t(color.name),
+          swatch: color.tint,
+          checked: ids.every((id) => (colors.get(id) ?? FOLDER_COLORS[0]) === color),
+          onClick: act(() => paint(ids, color)),
+        })),
+      });
+    }
   }
   // The background's own actions: refresh, arrange.
   if (menu.background)

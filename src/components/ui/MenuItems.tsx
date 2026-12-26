@@ -13,6 +13,7 @@ export type MenuItem = {
   danger?: boolean;
   /** One of several to choose from: whether it is the chosen one. */
   checked?: boolean;
+  swatch?: string;
   /** A submenu, such as «Nuevo». */
   items?: MenuItem[];
 };
@@ -57,6 +58,11 @@ export function MenuItems({ items }: { items: MenuItem[] }) {
           item.danger ? "text-danger" : "text-fg"
         }`}
       >
+        {item.swatch ? (
+          <svg aria-hidden className={`mr-2 size-4 shrink-0 ${item.swatch}`} viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="7" stroke="currentColor" />
+          </svg>
+        ) : null}
         {item.checked === undefined ? (
           item.label
         ) : (
@@ -108,7 +114,7 @@ function Submenu({
   useLayoutEffect(() => {
     if (!open || !byKey.current || (!inside && !place)) return;
     byKey.current = false;
-    list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    list.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
   }, [open, inside, place]);
 
   const back = (event: KeyboardEvent) => {
