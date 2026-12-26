@@ -2585,6 +2585,7 @@ export const en: Record<string, string> = {
   "Barras, líneas, anillo…": "Bars, lines, a donut…",
   "Buscar una tabla": "Find a table",
   Centrado: "Centered",
+  "Color de carpeta": "Folder color",
   "Color del fondo": "Background color",
   "Color del texto": "Text color",
   "Color normal": "Usual color",

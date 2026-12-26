@@ -12,6 +12,7 @@ import { intl, t } from "@/app/i18n";
 import { useDesktopView } from "@/app/desktop-view";
 import { useCoarsePointer, useTouchIcons, type MenuEvent } from "@/app/touch";
 import { useShareTree } from "@/app/share-trees";
+import { useFolderColors } from "@/app/folder-colors";
 import { useVault } from "@/app/vault/store";
 import { sharedProperties } from "@/server/properties.functions";
 import type { Document } from "@/domain/vault/types";
@@ -427,7 +428,7 @@ export function IconList({
                 strokeWidth={1.6}
                 className={`size-4 shrink-0 ${
                   icon.kind === "folder" && !icon.icon
-                    ? "fill-amber-400/90 text-amber-500"
+                    ? (icon.folderTint ?? "fill-amber-400/90 text-amber-500")
                     : (TINT[icon.kind] ?? "text-muted")
                 }`}
               />
@@ -512,6 +513,8 @@ export function FolderDetails({
   const documents = useVault((state) => state.documents);
   const portfolios = useVault((state) => state.portfolios);
   const totals = useFolderTotals(folderId);
+  const { colors } = useFolderColors();
+  const tint = folderId ? colors.get(folderId)?.tint : undefined;
   const source = useMemo(
     () => ({
       documents: totals.below.documents,
@@ -538,7 +541,7 @@ export function FolderDetails({
           <ICONS.folder
             aria-hidden
             strokeWidth={1.4}
-            className="size-10 shrink-0 fill-amber-400/90 text-amber-500"
+            className={`size-10 shrink-0 ${tint ?? "fill-amber-400/90 text-amber-500"}`}
           />
           <h2 className="min-w-0 truncate font-serif text-lg" data-ui="details-title">
             {name}
