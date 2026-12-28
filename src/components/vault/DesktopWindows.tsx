@@ -48,6 +48,7 @@ import { useRowMenu } from "./RowMenu";
 import { PendingSignatures } from "./SignatureDialog";
 import { StartMenu, TabMenu, TaskbarButton } from "./Taskbar";
 import { TrashBoard } from "./TrashBoard";
+import { MobileUploadDock } from "./UploadQueuePanel";
 import { WindowFrame } from "./WindowFrame";
 import { closeWindow } from "./window-label";
 
@@ -389,6 +390,7 @@ export function WindowDesktop({
         ) : null}
       </div>
       <Stopping />
+      {phone ? <MobileUploadDock /> : null}
       <nav
         data-ui="taskbar"
         aria-label={t("Barra de tareas")}

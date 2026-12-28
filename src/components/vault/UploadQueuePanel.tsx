@@ -1,3 +1,6 @@
+import { CheckCircle2, ChevronUp, X } from "lucide-react";
+import { createContext, useContext, useId, useState, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { useUploads } from "@/app/files";
 import { t } from "@/app/i18n";
 import {
@@ -9,13 +12,53 @@ import {
   type JobView,
 } from "@/app/upload-queue";
 
-/**
- * Background uploads, bottom right on every page: progress, pause, resume and cancel while it
- * runs; when it ends, a summary to check that the whole folder arrived and what did not.
- */
-export function UploadQueuePanel() {
+const UploadDock = createContext<Ref<HTMLDivElement>>(null);
+
+/** Reserve space above the phone taskbar so uploads never cover the active window. */
+export function MobileUploadDock() {
+  const ref = useContext(UploadDock);
+  return <div ref={ref} className="shrink-0" />;
+}
+
+/** One queue across routes. Pages without a phone taskbar keep the floating cards. */
+export function UploadQueueLayout({ children }: { children: ReactNode }) {
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  return (
+    <UploadDock.Provider value={setDock}>
+      {children}
+      <UploadQueuePanel dock={dock} />
+    </UploadDock.Provider>
+  );
+}
+
+function UploadQueuePanel({ dock }: { dock: HTMLDivElement | null }) {
   const jobs = useUploadQueue((state) => state.jobs);
   if (jobs.length === 0) return null;
+  if (dock) {
+    const finished: JobView[] = [];
+    const attention: JobView[] = [];
+    for (const job of jobs) {
+      if (arrived(job)) finished.push(job);
+      else attention.push(job);
+    }
+    return createPortal(
+      <section
+        data-ui="upload-queue"
+        aria-live="polite"
+        className="flex max-h-[45dvh] flex-col border-t border-line bg-surface"
+      >
+        {attention.length > 0 ? (
+          <div className="space-y-2 overflow-y-auto">
+            {attention.map((job) => (
+              <JobCard key={job.id} job={job} />
+            ))}
+          </div>
+        ) : null}
+        {finished.length > 0 ? <MobileSummary jobs={finished} /> : null}
+      </section>,
+      dock,
+    );
+  }
   return (
     <section
       data-ui="upload-queue"
@@ -26,6 +69,61 @@ export function UploadQueuePanel() {
         <JobCard key={job.id} job={job} />
       ))}
     </section>
+  );
+}
+
+// A job can finish with skipped, rejected or failed items. Keep those reports in view.
+function arrived(job: JobView) {
+  const { files, folders } = job.counts;
+  return (
+    job.status === "done" &&
+    !job.reading &&
+    !job.error &&
+    job.problems.length === 0 &&
+    files.done + files.existing === files.total &&
+    folders.done === folders.total
+  );
+}
+
+function MobileSummary({ jobs }: { jobs: JobView[] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const close =
+    jobs.length === 1 ? t("Cerrar aviso de carga") : t("Cerrar avisos de cargas terminadas");
+  return (
+    <>
+      <div className="flex shrink-0 items-center">
+        <button
+          type="button"
+          data-ui="upload-summary-toggle"
+          aria-expanded={open}
+          aria-controls={id}
+          className="flex h-11 min-w-0 flex-1 items-center gap-2 px-3 text-sm hover:bg-elevated"
+          onClick={() => setOpen(!open)}
+        >
+          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-accent" />
+          <span className="truncate">
+            {jobs.length === 1 ? heading(jobs[0]) : t("{0} cargas terminadas", { 0: jobs.length })}
+          </span>
+          <ChevronUp
+            aria-hidden="true"
+            className={`ml-auto size-4 shrink-0 ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+        <button
+          type="button"
+          aria-label={close}
+          title={close}
+          className="grid size-11 shrink-0 place-items-center text-muted hover:bg-elevated"
+          onClick={() => jobs.forEach((job) => dismissUpload(job.id))}
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+      <div id={id} hidden={!open} className="space-y-2 overflow-y-auto">
+        {open ? jobs.map((job) => <JobCard key={job.id} job={job} />) : null}
+      </div>
+    </>
   );
 }
 

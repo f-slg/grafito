@@ -7,7 +7,7 @@ import { applyLocale, getLocale, LOCALE_COOKIE, localeFromCookie, useLocale } fr
 import { themeBootScript } from "@/app/theme";
 import { SessionSync } from "@/components/session/SessionSync";
 import { SessionWatch } from "@/components/session/SessionWatch";
-import { UploadQueuePanel } from "@/components/vault/UploadQueuePanel";
+import { UploadQueueLayout } from "@/components/vault/UploadQueuePanel";
 import { DEFAULT_DESIGN, isDesign, type Design } from "@/domain/design";
 import type { Locale } from "@/domain/i18n";
 import appCss from "../styles.css?url";
@@ -93,6 +93,8 @@ function RootDocument() {
   // Prevent stray carets on blank-space and label clicks; see app/blank-click.ts.
   useEffect(() => installBlankClickGuard(), []);
   useEffect(() => installInputModality(), []);
+  // Changing language remounts the app with translated text.
+  const outlet = <Outlet key={locale} />;
 
   return (
     <html
@@ -108,9 +110,7 @@ function RootDocument() {
       <body>
         <SessionSync />
         <SessionWatch />
-        {/* Changing language remounts the app with translated text. */}
-        <Outlet key={locale} />
-        {light ? null : <UploadQueuePanel />}
+        {light ? outlet : <UploadQueueLayout>{outlet}</UploadQueueLayout>}
         <Scripts />
       </body>
     </html>
